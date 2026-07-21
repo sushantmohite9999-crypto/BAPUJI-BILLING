@@ -265,9 +265,9 @@
       <div class="nav-item" data-view="estimates"><span class="material-symbols-rounded">request_quote</span>Estimates</div>
       <div class="nav-item" data-view="invoices"><span class="material-symbols-rounded">receipt_long</span>Invoices</div>
       <div class="nav-sep"></div>
-      <div class="nav-item" data-view="customers"><span class="material-symbols-rounded">group</span>Customers<span class="badge">soon</span></div>
-      <div class="nav-item" data-view="products"><span class="material-symbols-rounded">inventory_2</span>Products<span class="badge">soon</span></div>
-      <div class="nav-item" data-view="reports"><span class="material-symbols-rounded">bar_chart</span>Reports<span class="badge">soon</span></div>
+      <div class="nav-item" data-view="customers"><span class="material-symbols-rounded">group</span>Customers</div>
+      <div class="nav-item" data-view="products"><span class="material-symbols-rounded">inventory_2</span>Products</div>
+      <div class="nav-item" data-view="reports"><span class="material-symbols-rounded">bar_chart</span>Reports</div>
       <div class="nav-sep"></div>
       <div class="nav-item" data-view="settings"><span class="material-symbols-rounded">settings</span>Company profile</div>
       <div class="nav-item" data-view="backup"><span class="material-symbols-rounded">cloud_sync</span>Backup & restore</div>
@@ -380,7 +380,14 @@
 
           <div class="two-col">
             <div class="box">
-              <div class="lbl">Bill to</div>
+              <div class="lbl" style="display:flex;justify-content:space-between;align-items:center;">
+                <span>Bill to</span>
+                <span style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-outline btn-sm no-print" id="btnPickCustomer" style="padding:3px 9px;font-size:11px;"><span class="material-symbols-rounded" style="font-size:14px;">group</span>Pick saved</button>
+                  <button type="button" class="btn btn-outline btn-sm no-print" id="btnSaveAsCustomer" style="padding:3px 9px;font-size:11px;"><span class="material-symbols-rounded" style="font-size:14px;">person_add</span>Save</button>
+                </span>
+              </div>
+              <select id="customerPickerSelect" class="no-print" style="display:none;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12.5px;width:100%;margin-bottom:6px;"></select>
               <input id="cName" placeholder="Customer name" />
               <input id="cCompany" placeholder="Company" />
               <input id="cGst" placeholder="GSTIN (optional)" />
@@ -409,7 +416,12 @@
             </thead>
             <tbody id="itemsBody"></tbody>
           </table>
-          <button class="btn btn-outline btn-sm no-print" id="btnAddRow"><span class="material-symbols-rounded">add</span>Add line</button>
+          <div class="no-print" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" id="btnAddRow"><span class="material-symbols-rounded">add</span>Add line</button>
+            <select id="productPickerSelect" style="border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:12px;max-width:260px;">
+              <option value="">+ Add from product catalog…</option>
+            </select>
+          </div>
 
           <div class="bottom-row">
             <div class="box">
@@ -461,10 +473,140 @@
       </div>
     </div>
 
-    <!-- STUBS -->
-    <div class="view" id="view-customers"><div class="topbar"><h1>Customers</h1></div><div class="card stub"><span class="material-symbols-rounded">group</span><h3>Customer directory — coming soon</h3><p>Next phase: save customer profiles and pick them straight into an invoice.</p></div></div>
-    <div class="view" id="view-products"><div class="topbar"><h1>Products</h1></div><div class="card stub"><span class="material-symbols-rounded">inventory_2</span><h3>Product catalog — coming soon</h3><p>Next phase: save your glass and aluminium items with rate, HSN and stock.</p></div></div>
-    <div class="view" id="view-reports"><div class="topbar"><h1>Reports</h1></div><div class="card stub"><span class="material-symbols-rounded">bar_chart</span><h3>Reports — coming soon</h3><p>Next phase: daily, monthly, GST and outstanding-payment reports.</p></div></div>
+    <!-- CUSTOMERS LIST -->
+    <div class="view" id="view-customers">
+      <div class="topbar">
+        <div><h1>Customers</h1><div class="sub">Your saved customer directory</div></div>
+        <button class="btn btn-primary" id="btnNewCustomer"><span class="material-symbols-rounded">person_add</span>New customer</button>
+      </div>
+      <div class="toolbar-row">
+        <div class="search-box"><span class="material-symbols-rounded" style="font-size:17px;color:var(--ink-faint);">search</span><input id="searchCustomers" placeholder="Search by name, company or phone" /></div>
+      </div>
+      <div id="customersListWrap"></div>
+    </div>
+
+    <!-- CUSTOMER FORM -->
+    <div class="view" id="view-customer-form">
+      <div class="topbar">
+        <div><h1 id="customerFormTitle">New customer</h1><div class="sub">Saved customers can be picked straight into any invoice or estimate</div></div>
+        <div class="topbtns">
+          <button class="btn btn-outline" id="btnBackToCustomers"><span class="material-symbols-rounded">arrow_back</span>Back</button>
+          <button class="btn btn-primary" id="btnSaveCustomer"><span class="material-symbols-rounded">save</span>Save customer</button>
+        </div>
+      </div>
+      <div class="card" style="max-width:640px;">
+        <div class="box" style="border:none;padding:0;">
+          <div class="lbl">Name</div><input id="cfName" placeholder="Contact person name" />
+          <div class="lbl" style="margin-top:10px;">Company</div><input id="cfCompany" placeholder="Company / firm name" />
+          <div class="lbl" style="margin-top:10px;">GSTIN</div><input id="cfGst" placeholder="Customer GSTIN (optional)" />
+          <div class="lbl" style="margin-top:10px;">Phone</div><input id="cfPhone" placeholder="Phone number" />
+          <div class="lbl" style="margin-top:10px;">Email</div><input id="cfEmail" placeholder="Email (optional)" />
+          <div class="lbl" style="margin-top:10px;">Address</div><textarea id="cfAddress" rows="3" placeholder="Billing address"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUCTS LIST -->
+    <div class="view" id="view-products">
+      <div class="topbar">
+        <div><h1>Products</h1><div class="sub">Your glass &amp; aluminium item catalog</div></div>
+        <button class="btn btn-primary" id="btnNewProduct"><span class="material-symbols-rounded">add_box</span>New product</button>
+      </div>
+      <div class="toolbar-row">
+        <div class="search-box"><span class="material-symbols-rounded" style="font-size:17px;color:var(--ink-faint);">search</span><input id="searchProducts" placeholder="Search by name or HSN" /></div>
+      </div>
+      <div id="productsListWrap"></div>
+    </div>
+
+    <!-- PRODUCT FORM -->
+    <div class="view" id="view-product-form">
+      <div class="topbar">
+        <div><h1 id="productFormTitle">New product</h1><div class="sub">Saved products can be picked straight into any item row</div></div>
+        <div class="topbtns">
+          <button class="btn btn-outline" id="btnBackToProducts"><span class="material-symbols-rounded">arrow_back</span>Back</button>
+          <button class="btn btn-primary" id="btnSaveProduct"><span class="material-symbols-rounded">save</span>Save product</button>
+        </div>
+      </div>
+      <div class="card" style="max-width:640px;">
+        <div class="box" style="border:none;padding:0;">
+          <div class="lbl">Item / product name</div><input id="pfName" placeholder="e.g. 5mm Toughened Glass" />
+          <div class="two-col" style="margin-top:10px;">
+            <div><div class="lbl">HSN code</div><input id="pfHsn" placeholder="HSN" /></div>
+            <div><div class="lbl">Unit</div><select id="pfUnit" style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;"></select></div>
+          </div>
+          <div class="two-col" style="margin-top:10px;">
+            <div><div class="lbl">Rate (₹)</div><input id="pfRate" type="number" step="0.01" min="0" placeholder="0.00" /></div>
+            <div><div class="lbl">GST %</div><select id="pfGst" style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;"></select></div>
+          </div>
+          <div class="lbl" style="margin-top:10px;">Notes (optional)</div><textarea id="pfNotes" rows="2" placeholder="Any remarks about this item"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="view" id="view-reports">
+      <div class="topbar">
+        <div><h1>Reports</h1><div class="sub">Sales, GST and outstanding-payment summaries</div></div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <h3>Filter period</h3>
+        <div class="toolbar-row" style="margin-bottom:0;">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <div><div class="lbl" style="margin-bottom:4px;">From</div><input type="date" id="repFrom" style="border:1px solid var(--line);border-radius:8px;padding:7px 10px;" /></div>
+            <div><div class="lbl" style="margin-bottom:4px;">To</div><input type="date" id="repTo" style="border:1px solid var(--line);border-radius:8px;padding:7px 10px;" /></div>
+            <button class="btn btn-outline btn-sm" id="repToday" style="margin-top:16px;">Today</button>
+            <button class="btn btn-outline btn-sm" id="repMonth" style="margin-top:16px;">This month</button>
+            <button class="btn btn-outline btn-sm" id="repFY" style="margin-top:16px;">This financial year</button>
+            <button class="btn btn-outline btn-sm" id="repAll" style="margin-top:16px;">All time</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="metric-grid" style="grid-template-columns:repeat(4,1fr);">
+        <div class="metric-card"><div class="micon c-blue"><span class="material-symbols-rounded">payments</span></div><div class="mval" id="repSales">₹0</div><div class="mlbl">Total invoiced (period)</div></div>
+        <div class="metric-card"><div class="micon c-green"><span class="material-symbols-rounded">task_alt</span></div><div class="mval" id="repReceived">₹0</div><div class="mlbl">Received (paid)</div></div>
+        <div class="metric-card"><div class="micon c-red"><span class="material-symbols-rounded">pending_actions</span></div><div class="mval" id="repOutstanding">₹0</div><div class="mlbl">Outstanding (unpaid)</div></div>
+        <div class="metric-card"><div class="micon c-yellow"><span class="material-symbols-rounded">request_quote</span></div><div class="mval" id="repGst">₹0</div><div class="mlbl">Total GST collected</div></div>
+      </div>
+
+      <div class="dash-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="card">
+          <h3>GST summary</h3>
+          <table class="doc-table" style="box-shadow:none;">
+            <tbody>
+              <tr><td>Taxable amount</td><td style="text-align:right;font-weight:600;" id="repTaxable">₹0.00</td></tr>
+              <tr><td>CGST</td><td style="text-align:right;font-weight:600;" id="repCgst">₹0.00</td></tr>
+              <tr><td>SGST</td><td style="text-align:right;font-weight:600;" id="repSgst">₹0.00</td></tr>
+              <tr><td>IGST</td><td style="text-align:right;font-weight:600;" id="repIgst">₹0.00</td></tr>
+              <tr><td><b>Grand total</b></td><td style="text-align:right;font-weight:700;" id="repGrand">₹0.00</td></tr>
+            </tbody>
+          </table>
+          <button class="btn btn-outline btn-sm" id="btnExportGstCsv" style="margin-top:10px;"><span class="material-symbols-rounded">download</span>Download GST summary CSV</button>
+        </div>
+        <div class="card">
+          <h3>Outstanding payments</h3>
+          <div id="repOutstandingWrap"><div class="empty-state" style="padding:20px;">No data</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <h3 style="margin:0;">Invoice-wise detail (selected period)</h3>
+          <button class="btn btn-outline btn-sm" id="btnExportInvoiceCsv"><span class="material-symbols-rounded">download</span>Download CSV</button>
+        </div>
+        <div id="repInvoiceWrap"></div>
+      </div>
+
+      <div class="card" style="margin-top:18px;background:var(--blue-t);border:1px solid var(--blue);">
+        <h3><span class="material-symbols-rounded" style="vertical-align:-5px;">description</span> Data for IT return filing</h3>
+        <p style="color:var(--ink-soft);font-size:12.5px;">Download a ready-to-use CSV of every invoice for a financial year (April–March), with customer, GSTIN and full GST breakup — hand this to your CA / use it while filing your income-tax return.</p>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <select id="itrFySelect" style="border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:13px;"></select>
+          <button class="btn btn-primary" id="btnExportItReturn"><span class="material-symbols-rounded">download</span>Download IT return data (CSV)</button>
+        </div>
+      </div>
+    </div>
 
     <!-- SETTINGS -->
     <div class="view" id="view-settings">
@@ -620,6 +762,9 @@ function showView(name){
   if(name==='estimates'){ listOriginView='estimates'; refreshList('ESTIMATE'); }
   if(name==='invoices'){ listOriginView='invoices'; refreshList('INVOICE'); }
   if(name==='settings') loadSettingsForm();
+  if(name==='customers') refreshCustomersList();
+  if(name==='products') refreshProductsList();
+  if(name==='reports') initReportsView();
 }
 
 document.querySelectorAll('.nav-item').forEach(n=>{
@@ -635,8 +780,8 @@ document.querySelectorAll('[data-nav]').forEach(el=>{
     if(nav==='estimates-new') openEditor('ESTIMATE', null);
   });
 });
-document.getElementById('qAddCustomer').addEventListener('click', ()=> showToast('Customer module is coming in the next update'));
-document.getElementById('qAddProduct').addEventListener('click', ()=> showToast('Product module is coming in the next update'));
+document.getElementById('qAddCustomer').addEventListener('click', ()=> openCustomerForm(null));
+document.getElementById('qAddProduct').addEventListener('click', ()=> openProductForm(null));
 document.getElementById('btnBackToList').addEventListener('click', ()=> showView(listOriginView));
 
 document.querySelectorAll('[data-metric-nav]').forEach(card=>{
@@ -1205,6 +1350,438 @@ function recalcGrandForDoc(d){
   const gst = (d.items||[]).reduce((s,it)=> s + Math.max(it.qty*it.rate*(1-(it.discPct||0)/100),0) * ((it.gstPct||0)/100), 0);
   return taxable + gst + (parseFloat(d.shipping)||0);
 }
+function docTaxableAndGst(d){
+  const taxable = (d.items||[]).reduce((s,it)=> s + Math.max((it.qty||0)*(it.rate||0)*(1-(it.discPct||0)/100),0), 0);
+  const gst = (d.items||[]).reduce((s,it)=> s + Math.max((it.qty||0)*(it.rate||0)*(1-(it.discPct||0)/100),0) * ((it.gstPct||0)/100), 0);
+  return { taxable, gst };
+}
+function csvCell(v){
+  const s = String(v??'');
+  return '"' + s.replace(/"/g,'""') + '"';
+}
+function downloadCsv(filename, rows){
+  const csv = rows.map(r=> r.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/* ===================== customers ===================== */
+function newCustomer(){ return { id:'c_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), name:'', company:'', gst:'', phone:'', email:'', address:'', savedAt:new Date().toISOString() }; }
+let currentCustomerId = null;
+
+async function fetchAllCustomers(){
+  try{
+    const idx = await AppStorage.list('customer:', false);
+    const keys = (idx && idx.keys) ? idx.keys : [];
+    const out = [];
+    for(const k of keys){ try{ const r = await AppStorage.get(k, false); if(r && r.value) out.push(JSON.parse(r.value)); }catch(e){} }
+    return out.sort((a,b)=> (a.company||a.name||'').localeCompare(b.company||b.name||''));
+  }catch(e){ return []; }
+}
+
+async function refreshCustomersList(){
+  const wrap = document.getElementById('customersListWrap');
+  wrap.innerHTML = '<div class="empty-state">Loading...</div>';
+  const list = await fetchAllCustomers();
+  window._cache_customers = list;
+  renderCustomersTable(list);
+  document.getElementById('searchCustomers').oninput = (e)=>{
+    const q = e.target.value.toLowerCase();
+    const filtered = list.filter(c => (c.name||'').toLowerCase().includes(q) || (c.company||'').toLowerCase().includes(q) || (c.phone||'').toLowerCase().includes(q));
+    renderCustomersTable(filtered);
+  };
+}
+
+function renderCustomersTable(list){
+  const wrap = document.getElementById('customersListWrap');
+  if(!list.length){
+    wrap.innerHTML = '<div class="card empty-state"><span class="material-symbols-rounded">group</span><p>No customers saved yet. Add one to reuse it in every invoice.</p></div>';
+    return;
+  }
+  const rows = list.map(c=>`<tr>
+    <td><b>${escapeAttr(c.company||c.name||'—')}</b></td>
+    <td>${escapeAttr(c.name||'—')}</td>
+    <td>${escapeAttr(c.phone||'—')}</td>
+    <td>${escapeAttr(c.gst||'—')}</td>
+    <td>
+      <div class="row-actions">
+        <button class="icon-btn" data-cedit="${c.id}" title="Edit"><span class="material-symbols-rounded" style="font-size:18px;">edit</span></button>
+        <button class="icon-btn" data-cdel="${c.id}" title="Delete"><span class="material-symbols-rounded" style="font-size:18px;">delete</span></button>
+      </div>
+    </td>
+  </tr>`).join('');
+  wrap.innerHTML = `<table class="doc-table"><thead><tr><th>Company</th><th>Name</th><th>Phone</th><th>GSTIN</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  wrap.querySelectorAll('[data-cedit]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const c = list.find(x=>x.id===btn.getAttribute('data-cedit'));
+      if(c) openCustomerForm(c);
+    });
+  });
+  wrap.querySelectorAll('[data-cdel]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      try{ await AppStorage.delete('customer:'+btn.getAttribute('data-cdel'), false); showToast('Customer deleted'); refreshCustomersList(); }catch(e){ showToast('Could not delete'); }
+    });
+  });
+}
+
+function openCustomerForm(c){
+  currentCustomerId = c ? c.id : null;
+  document.getElementById('customerFormTitle').textContent = c ? 'Edit customer' : 'New customer';
+  document.getElementById('cfName').value = c?.name || '';
+  document.getElementById('cfCompany').value = c?.company || '';
+  document.getElementById('cfGst').value = c?.gst || '';
+  document.getElementById('cfPhone').value = c?.phone || '';
+  document.getElementById('cfEmail').value = c?.email || '';
+  document.getElementById('cfAddress').value = c?.address || '';
+  showView('customer-form');
+}
+document.getElementById('btnNewCustomer').addEventListener('click', ()=> openCustomerForm(null));
+document.getElementById('btnBackToCustomers').addEventListener('click', ()=> showView('customers'));
+document.getElementById('btnSaveCustomer').addEventListener('click', async ()=>{
+  const name = document.getElementById('cfName').value.trim();
+  const company = document.getElementById('cfCompany').value.trim();
+  if(!name && !company){ showToast('Enter at least a name or company'); return; }
+  const c = {
+    id: currentCustomerId || newCustomer().id,
+    name, company,
+    gst: document.getElementById('cfGst').value.trim(),
+    phone: document.getElementById('cfPhone').value.trim(),
+    email: document.getElementById('cfEmail').value.trim(),
+    address: document.getElementById('cfAddress').value.trim(),
+    savedAt: new Date().toISOString()
+  };
+  try{
+    await AppStorage.set('customer:'+c.id, JSON.stringify(c), false);
+    showToast('Customer saved');
+    showView('customers');
+  }catch(e){ showToast('Could not save customer'); }
+});
+
+async function populateCustomerPicker(){
+  const sel = document.getElementById('customerPickerSelect');
+  const list = await fetchAllCustomers();
+  window._cache_customers = list;
+  sel.innerHTML = '<option value="">Select a saved customer…</option>' +
+    list.map(c=>`<option value="${escapeAttr(c.id)}">${escapeAttr(c.company||c.name)}${c.company&&c.name?' — '+escapeAttr(c.name):''}</option>`).join('');
+}
+document.getElementById('btnPickCustomer').addEventListener('click', async ()=>{
+  const sel = document.getElementById('customerPickerSelect');
+  const show = sel.style.display === 'none' || !sel.style.display;
+  if(show){ await populateCustomerPicker(); sel.style.display = 'block'; }
+  else { sel.style.display = 'none'; }
+});
+document.getElementById('customerPickerSelect').addEventListener('change', (e)=>{
+  const id = e.target.value;
+  if(!id) return;
+  const c = (window._cache_customers||[]).find(x=>x.id===id);
+  if(!c) return;
+  document.getElementById('cName').value = c.name || '';
+  document.getElementById('cCompany').value = c.company || '';
+  document.getElementById('cGst').value = c.gst || '';
+  document.getElementById('cPhone').value = c.phone || '';
+  document.getElementById('cAddress').value = c.address || '';
+  showToast('Customer details filled in');
+});
+document.getElementById('btnSaveAsCustomer').addEventListener('click', async ()=>{
+  const name = document.getElementById('cName').value.trim();
+  const company = document.getElementById('cCompany').value.trim();
+  if(!name && !company){ showToast('Fill in the Bill to details first'); return; }
+  const c = {
+    id: newCustomer().id, name, company,
+    gst: document.getElementById('cGst').value.trim(),
+    phone: document.getElementById('cPhone').value.trim(),
+    email: '',
+    address: document.getElementById('cAddress').value.trim(),
+    savedAt: new Date().toISOString()
+  };
+  try{ await AppStorage.set('customer:'+c.id, JSON.stringify(c), false); showToast('Saved to customer directory'); }
+  catch(e){ showToast('Could not save'); }
+});
+
+/* ===================== products ===================== */
+function newProduct(){ return { id:'p_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), name:'', hsn:'', unit:'Nos', rate:0, gstPct:18, notes:'', savedAt:new Date().toISOString() }; }
+let currentProductId = null;
+
+async function fetchAllProducts(){
+  try{
+    const idx = await AppStorage.list('product:', false);
+    const keys = (idx && idx.keys) ? idx.keys : [];
+    const out = [];
+    for(const k of keys){ try{ const r = await AppStorage.get(k, false); if(r && r.value) out.push(JSON.parse(r.value)); }catch(e){} }
+    return out.sort((a,b)=> (a.name||'').localeCompare(b.name||''));
+  }catch(e){ return []; }
+}
+
+async function refreshProductsList(){
+  const wrap = document.getElementById('productsListWrap');
+  wrap.innerHTML = '<div class="empty-state">Loading...</div>';
+  const list = await fetchAllProducts();
+  window._cache_products = list;
+  renderProductsTable(list);
+  document.getElementById('searchProducts').oninput = (e)=>{
+    const q = e.target.value.toLowerCase();
+    const filtered = list.filter(p => (p.name||'').toLowerCase().includes(q) || (p.hsn||'').toLowerCase().includes(q));
+    renderProductsTable(filtered);
+  };
+}
+
+function renderProductsTable(list){
+  const wrap = document.getElementById('productsListWrap');
+  if(!list.length){
+    wrap.innerHTML = '<div class="card empty-state"><span class="material-symbols-rounded">inventory_2</span><p>No products saved yet. Add your glass and aluminium items to reuse them in every bill.</p></div>';
+    return;
+  }
+  const rows = list.map(p=>`<tr>
+    <td><b>${escapeAttr(p.name||'—')}</b></td>
+    <td>${escapeAttr(p.hsn||'—')}</td>
+    <td>${escapeAttr(p.unit||'Nos')}</td>
+    <td style="text-align:right;">${money(p.rate||0)}</td>
+    <td style="text-align:right;">${p.gstPct||0}%</td>
+    <td>
+      <div class="row-actions">
+        <button class="icon-btn" data-pedit="${p.id}" title="Edit"><span class="material-symbols-rounded" style="font-size:18px;">edit</span></button>
+        <button class="icon-btn" data-pdel="${p.id}" title="Delete"><span class="material-symbols-rounded" style="font-size:18px;">delete</span></button>
+      </div>
+    </td>
+  </tr>`).join('');
+  wrap.innerHTML = `<table class="doc-table"><thead><tr><th>Product</th><th>HSN</th><th>Unit</th><th style="text-align:right;">Rate</th><th style="text-align:right;">GST</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  wrap.querySelectorAll('[data-pedit]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const p = list.find(x=>x.id===btn.getAttribute('data-pedit'));
+      if(p) openProductForm(p);
+    });
+  });
+  wrap.querySelectorAll('[data-pdel]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      try{ await AppStorage.delete('product:'+btn.getAttribute('data-pdel'), false); showToast('Product deleted'); refreshProductsList(); }catch(e){ showToast('Could not delete'); }
+    });
+  });
+}
+
+function fillSelectOptions(sel, options, selected){
+  sel.innerHTML = options.map(o=>`<option value="${o}" ${String(o)===String(selected)?'selected':''}>${typeof o==='number'?o+'%':o}</option>`).join('');
+}
+
+function openProductForm(p){
+  currentProductId = p ? p.id : null;
+  document.getElementById('productFormTitle').textContent = p ? 'Edit product' : 'New product';
+  document.getElementById('pfName').value = p?.name || '';
+  document.getElementById('pfHsn').value = p?.hsn || '';
+  fillSelectOptions(document.getElementById('pfUnit'), UNIT_OPTIONS, p?.unit || 'Nos');
+  document.getElementById('pfRate').value = p?.rate ?? '';
+  fillSelectOptions(document.getElementById('pfGst'), GST_OPTIONS, p?.gstPct ?? 18);
+  document.getElementById('pfNotes').value = p?.notes || '';
+  showView('product-form');
+}
+document.getElementById('btnNewProduct').addEventListener('click', ()=> openProductForm(null));
+document.getElementById('btnBackToProducts').addEventListener('click', ()=> showView('products'));
+document.getElementById('btnSaveProduct').addEventListener('click', async ()=>{
+  const name = document.getElementById('pfName').value.trim();
+  if(!name){ showToast('Enter a product name'); return; }
+  const p = {
+    id: currentProductId || newProduct().id,
+    name,
+    hsn: document.getElementById('pfHsn').value.trim(),
+    unit: document.getElementById('pfUnit').value,
+    rate: parseFloat(document.getElementById('pfRate').value)||0,
+    gstPct: parseFloat(document.getElementById('pfGst').value)||0,
+    notes: document.getElementById('pfNotes').value.trim(),
+    savedAt: new Date().toISOString()
+  };
+  try{
+    await AppStorage.set('product:'+p.id, JSON.stringify(p), false);
+    showToast('Product saved');
+    showView('products');
+  }catch(e){ showToast('Could not save product'); }
+});
+
+async function populateProductPicker(){
+  const sel = document.getElementById('productPickerSelect');
+  const list = await fetchAllProducts();
+  window._cache_products = list;
+  sel.innerHTML = '<option value="">+ Add from product catalog…</option>' +
+    list.map(p=>`<option value="${escapeAttr(p.id)}">${escapeAttr(p.name)} (₹${money(p.rate||0)})</option>`).join('');
+}
+document.getElementById('productPickerSelect').addEventListener('mousedown', populateProductPicker);
+document.getElementById('productPickerSelect').addEventListener('change', (e)=>{
+  const id = e.target.value;
+  if(!id) return;
+  const p = (window._cache_products||[]).find(x=>x.id===id);
+  if(p){
+    items.push({ id:'r'+Math.random().toString(36).slice(2,7), desc:p.name, hsn:p.hsn||'', unit:p.unit||'Nos', qty:1, rate:p.rate||0, gstPct:p.gstPct||0, discPct:0 });
+    renderItems(); recalc();
+    showToast('Item added from catalog');
+  }
+  e.target.value = '';
+});
+
+/* ===================== reports ===================== */
+function fyLabelForDate(iso){
+  if(!iso) return null;
+  const [y,m] = iso.split('-').map(Number);
+  const fyStartYear = m>=4 ? y : y-1;
+  return fyStartYear + '-' + String((fyStartYear+1)%100).padStart(2,'0');
+}
+function fyRange(label){
+  const startYear = parseInt(label.split('-')[0],10);
+  return { from: startYear+'-04-01', to: (startYear+1)+'-03-31' };
+}
+function currentFyLabel(){
+  return fyLabelForDate(todayISO());
+}
+
+async function initReportsView(){
+  if(!document.getElementById('repFrom').value){
+    const r = fyRange(currentFyLabel());
+    document.getElementById('repFrom').value = r.from;
+    document.getElementById('repTo').value = todayISO();
+  }
+  const all = await fetchAllDocs();
+  window._cache_allDocsForReports = all;
+  const fyLabels = Array.from(new Set(all.filter(d=>d.type==='INVOICE').map(d=>fyLabelForDate(d.docDate)).filter(Boolean)));
+  if(!fyLabels.includes(currentFyLabel())) fyLabels.push(currentFyLabel());
+  fyLabels.sort().reverse();
+  const fySel = document.getElementById('itrFySelect');
+  fySel.innerHTML = fyLabels.map(l=>`<option value="${l}">FY ${l}</option>`).join('');
+  renderReports();
+}
+
+document.getElementById('repFrom').addEventListener('change', renderReports);
+document.getElementById('repTo').addEventListener('change', renderReports);
+document.getElementById('repToday').addEventListener('click', ()=>{
+  document.getElementById('repFrom').value = todayISO();
+  document.getElementById('repTo').value = todayISO();
+  renderReports();
+});
+document.getElementById('repMonth').addEventListener('click', ()=>{
+  const d = new Date();
+  document.getElementById('repFrom').value = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';
+  document.getElementById('repTo').value = todayISO();
+  renderReports();
+});
+document.getElementById('repFY').addEventListener('click', ()=>{
+  const r = fyRange(currentFyLabel());
+  document.getElementById('repFrom').value = r.from;
+  document.getElementById('repTo').value = todayISO();
+  renderReports();
+});
+document.getElementById('repAll').addEventListener('click', ()=>{
+  document.getElementById('repFrom').value = '2000-01-01';
+  document.getElementById('repTo').value = '2100-01-01';
+  renderReports();
+});
+
+function docsInPeriod(){
+  const from = document.getElementById('repFrom').value || '2000-01-01';
+  const to = document.getElementById('repTo').value || '2100-01-01';
+  const all = window._cache_allDocsForReports || [];
+  return all.filter(d=> d.type==='INVOICE' && d.docDate && d.docDate>=from && d.docDate<=to);
+}
+
+function renderReports(){
+  const docs = docsInPeriod();
+  let taxable=0, gstTotal=0, cgst=0, sgst=0, igst=0, received=0, outstanding=0;
+  docs.forEach(d=>{
+    const { taxable:t, gst:g } = docTaxableAndGst(d);
+    taxable += t; gstTotal += g;
+    if((d.gstMode||'CGST_SGST')==='IGST') igst += g; else { cgst += g/2; sgst += g/2; }
+    const grand = recalcGrandForDoc(d);
+    if(d.paymentStatus==='PAID') received += grand; else outstanding += grand;
+  });
+  const grandTotal = taxable + gstTotal + docs.reduce((s,d)=>s+(parseFloat(d.shipping)||0),0);
+
+  document.getElementById('repSales').textContent = fmtInr(grandTotal);
+  document.getElementById('repReceived').textContent = fmtInr(received);
+  document.getElementById('repOutstanding').textContent = fmtInr(outstanding);
+  document.getElementById('repGst').textContent = fmtInr(gstTotal);
+  document.getElementById('repTaxable').textContent = fmtInr(taxable);
+  document.getElementById('repCgst').textContent = fmtInr(cgst);
+  document.getElementById('repSgst').textContent = fmtInr(sgst);
+  document.getElementById('repIgst').textContent = fmtInr(igst);
+  document.getElementById('repGrand').textContent = fmtInr(grandTotal);
+
+  const unpaid = docs.filter(d=>d.paymentStatus!=='PAID').sort((a,b)=> new Date(a.docDate)-new Date(b.docDate));
+  const outWrap = document.getElementById('repOutstandingWrap');
+  if(!unpaid.length){
+    outWrap.innerHTML = '<div class="empty-state" style="padding:20px;"><span class="material-symbols-rounded">task_alt</span><p>No outstanding payments in this period.</p></div>';
+  } else {
+    outWrap.innerHTML = `<table class="doc-table" style="box-shadow:none;"><thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th style="text-align:right;">Amount</th></tr></thead><tbody>${
+      unpaid.map(d=>`<tr><td><b>${escapeAttr(d.docNo||'')}</b></td><td>${escapeAttr(d.customer?.company||d.customer?.name||'—')}</td><td>${escapeAttr(d.docDate||'')}</td><td style="text-align:right;font-weight:600;">${fmtInr(recalcGrandForDoc(d))}</td></tr>`).join('')
+    }</tbody></table>`;
+  }
+
+  const invWrap = document.getElementById('repInvoiceWrap');
+  if(!docs.length){
+    invWrap.innerHTML = '<div class="empty-state" style="padding:20px;">No invoices in this period.</div>';
+  } else {
+    const sorted = [...docs].sort((a,b)=> new Date(a.docDate)-new Date(b.docDate));
+    invWrap.innerHTML = `<table class="doc-table" style="box-shadow:none;"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>GSTIN</th><th style="text-align:right;">Taxable</th><th style="text-align:right;">GST</th><th style="text-align:right;">Total</th><th>Status</th></tr></thead><tbody>${
+      sorted.map(d=>{
+        const { taxable:t, gst:g } = docTaxableAndGst(d);
+        return `<tr><td><b>${escapeAttr(d.docNo||'')}</b></td><td>${escapeAttr(d.docDate||'')}</td><td>${escapeAttr(d.customer?.company||d.customer?.name||'—')}</td><td>${escapeAttr(d.customer?.gst||'—')}</td><td style="text-align:right;">${money(t)}</td><td style="text-align:right;">${money(g)}</td><td style="text-align:right;font-weight:600;">${fmtInr(recalcGrandForDoc(d))}</td><td>${d.paymentStatus==='PAID'?'<span class="pill pill-paid">Paid</span>':'<span class="pill pill-unpaid">Unpaid</span>'}</td></tr>`;
+      }).join('')
+    }</tbody></table>`;
+  }
+}
+
+document.getElementById('btnExportGstCsv').addEventListener('click', ()=>{
+  const docs = docsInPeriod();
+  const rows = [['Invoice No','Date','Customer','GSTIN','Taxable Amount','CGST','SGST','IGST','Grand Total','Payment Status']];
+  docs.forEach(d=>{
+    const { taxable:t, gst:g } = docTaxableAndGst(d);
+    const mode = d.gstMode||'CGST_SGST';
+    const cg = mode==='IGST' ? 0 : g/2, sg = mode==='IGST' ? 0 : g/2, ig = mode==='IGST' ? g : 0;
+    rows.push([d.docNo||'', d.docDate||'', d.customer?.company||d.customer?.name||'', d.customer?.gst||'', money(t), money(cg), money(sg), money(ig), money(recalcGrandForDoc(d)), d.paymentStatus||'']);
+  });
+  downloadCsv('gst-summary-'+ (document.getElementById('repFrom').value) +'_to_'+(document.getElementById('repTo').value)+'.csv', rows);
+  showToast('GST summary CSV downloaded');
+});
+
+document.getElementById('btnExportInvoiceCsv').addEventListener('click', ()=>{
+  const docs = docsInPeriod();
+  const rows = [['Invoice No','Date','Customer Name','Company','GSTIN','Phone','Taxable Amount','GST Amount','Shipping','Grand Total','Payment Status']];
+  docs.forEach(d=>{
+    const { taxable:t, gst:g } = docTaxableAndGst(d);
+    rows.push([d.docNo||'', d.docDate||'', d.customer?.name||'', d.customer?.company||'', d.customer?.gst||'', d.customer?.phone||'', money(t), money(g), money(parseFloat(d.shipping)||0), money(recalcGrandForDoc(d)), d.paymentStatus||'']);
+  });
+  downloadCsv('invoices-'+(document.getElementById('repFrom').value)+'_to_'+(document.getElementById('repTo').value)+'.csv', rows);
+  showToast('Invoice CSV downloaded');
+});
+
+document.getElementById('btnExportItReturn').addEventListener('click', async ()=>{
+  const label = document.getElementById('itrFySelect').value || currentFyLabel();
+  const r = fyRange(label);
+  const all = window._cache_allDocsForReports || await fetchAllDocs();
+  const docs = all.filter(d=> d.type==='INVOICE' && d.docDate && d.docDate>=r.from && d.docDate<=r.to)
+    .sort((a,b)=> new Date(a.docDate)-new Date(b.docDate));
+  const rows = [
+    ['Bapuji Glass and Aluminium — Sales data for IT return filing, FY '+label],
+    [],
+    ['Invoice No','Date','Customer Name','Company','GSTIN','Phone','Taxable Amount','CGST','SGST','IGST','Total GST','Shipping/Other','Grand Total','Payment Status']
+  ];
+  let sT=0,sCg=0,sSg=0,sIg=0,sGst=0,sShip=0,sGrand=0;
+  docs.forEach(d=>{
+    const { taxable:t, gst:g } = docTaxableAndGst(d);
+    const mode = d.gstMode||'CGST_SGST';
+    const cg = mode==='IGST' ? 0 : g/2, sg = mode==='IGST' ? 0 : g/2, ig = mode==='IGST' ? g : 0;
+    const ship = parseFloat(d.shipping)||0;
+    const grand = recalcGrandForDoc(d);
+    sT+=t; sCg+=cg; sSg+=sg; sIg+=ig; sGst+=g; sShip+=ship; sGrand+=grand;
+    rows.push([d.docNo||'', d.docDate||'', d.customer?.name||'', d.customer?.company||'', d.customer?.gst||'', d.customer?.phone||'', money(t), money(cg), money(sg), money(ig), money(g), money(ship), money(grand), d.paymentStatus||'']);
+  });
+  rows.push([]);
+  rows.push(['TOTAL','','','','','', money(sT), money(sCg), money(sSg), money(sIg), money(sGst), money(sShip), money(sGrand), '']);
+  rows.push([]);
+  rows.push(['Total invoices', docs.length]);
+  rows.push(['Total received (paid)', money(docs.filter(d=>d.paymentStatus==='PAID').reduce((s,d)=>s+recalcGrandForDoc(d),0))]);
+  rows.push(['Total outstanding (unpaid)', money(docs.filter(d=>d.paymentStatus!=='PAID').reduce((s,d)=>s+recalcGrandForDoc(d),0))]);
+  downloadCsv('bapuji-it-return-data-FY'+label+'.csv', rows);
+  showToast('IT return data downloaded for FY '+label);
+});
 
 /* ===================== dashboard ===================== */
 let revenueChartInstance = null;
@@ -1320,12 +1897,11 @@ document.getElementById('importFile').addEventListener('change', async (e)=>{
 </script>
 
 <script>
-if('serviceWorker' in navigator){
-  window.addEventListener('load', ()=>{
-    navigator.serviceWorker.register('./sw.js').catch(()=>{});
-  });
-}
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(()=>{});
+    });
+  }
 </script>
-
 </body>
 </html>
