@@ -4,14 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bapuji Glass and Aluminium — Billing</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#4285F4">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Bapuji Billing">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0">
@@ -633,6 +625,16 @@
               <input type="file" accept="image/*" class="file-hidden" id="logoFile" />
             </div>
           </div>
+          <div style="margin-top:14px;">
+            <div class="lbl" style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--blue);margin-bottom:8px;">Watermark</div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="doc-logo" id="settingsWatermark" style="width:100px;height:100px;"><span class="material-symbols-rounded" style="color:var(--ink-faint);">water_drop</span></div>
+              <button class="btn btn-outline btn-sm" id="btnUploadWatermark">Upload watermark</button>
+              <button class="btn btn-outline btn-sm btn-danger" id="btnRemoveWatermark">Remove</button>
+              <input type="file" accept="image/*" class="file-hidden" id="watermarkFile" />
+            </div>
+            <p style="font-size:11px;color:var(--ink-soft);margin:8px 0 0;">Shown faintly in the background of every printed estimate and invoice. If not uploaded, your logo is used instead.</p>
+          </div>
         </div>
         <div class="card">
           <h3>Bank &amp; signature</h3>
@@ -731,7 +733,7 @@ const AppStorage = {
 let items = [];
 let currentDocId = null;
 let currentDocType = 'INVOICE';
-let logoDataUrl = '', sigDataUrl = '', qrDataUrl = '';
+let logoDataUrl = '', sigDataUrl = '', qrDataUrl = '', watermarkDataUrl = '';
 let listOriginView = 'invoices';
 
 const GST_OPTIONS = [0,5,12,18,28];
@@ -922,12 +924,13 @@ async function loadSettings(){
     if(r && r.value) s = JSON.parse(r.value);
   }catch(e){}
   if(!s){
-    s = { name:'Bapuji Glass and Aluminium', gst:'', pan:'', address:'', phone:'', email:'', bankName:'', bankAcc:'', bankIfsc:'', upi:'', logoDataUrl:'', sigDataUrl:'', qrDataUrl:'' };
+    s = { name:'Bapuji Glass and Aluminium', gst:'', pan:'', address:'', phone:'', email:'', bankName:'', bankAcc:'', bankIfsc:'', upi:'', logoDataUrl:'', sigDataUrl:'', qrDataUrl:'', watermarkDataUrl:'' };
   }
   window._settings = s;
   logoDataUrl = s.logoDataUrl || '';
   sigDataUrl = s.sigDataUrl || '';
   qrDataUrl = s.qrDataUrl || '';
+  watermarkDataUrl = s.watermarkDataUrl || '';
   applySettingsToDoc();
 }
 function applySettingsToDoc(){
@@ -953,6 +956,7 @@ function loadSettingsForm(){
   document.getElementById('sBankIfsc').value = s.bankIfsc || '';
   document.getElementById('sUpi').value = s.upi || '';
   document.getElementById('settingsLogo').innerHTML = logoDataUrl ? `<img src="${logoDataUrl}" style="width:100%;height:100%;object-fit:contain;" />` : '<span class="material-symbols-rounded" style="color:var(--ink-faint);">image</span>';
+  document.getElementById('settingsWatermark').innerHTML = watermarkDataUrl ? `<img src="${watermarkDataUrl}" style="width:100%;height:100%;object-fit:contain;" />` : '<span class="material-symbols-rounded" style="color:var(--ink-faint);">water_drop</span>';
   document.getElementById('settingsSig').innerHTML = sigDataUrl ? `<img src="${sigDataUrl}" style="width:100%;height:100%;object-fit:contain;" />` : '<span class="material-symbols-rounded" style="color:var(--ink-faint);">draw</span>';
   document.getElementById('settingsQr').innerHTML = qrDataUrl ? `<img src="${qrDataUrl}" style="width:100%;height:100%;object-fit:contain;" />` : '<span class="material-symbols-rounded" style="color:var(--ink-faint);">qr_code_2</span>';
 }
@@ -968,7 +972,7 @@ document.getElementById('btnSaveSettings').addEventListener('click', async ()=>{
     bankAcc: document.getElementById('sBankAcc').value,
     bankIfsc: document.getElementById('sBankIfsc').value,
     upi: document.getElementById('sUpi').value,
-    logoDataUrl, sigDataUrl, qrDataUrl
+    logoDataUrl, sigDataUrl, qrDataUrl, watermarkDataUrl
   };
   window._settings = s;
   try{ await AppStorage.set('company-profile', JSON.stringify(s), false); showToast('Company profile saved'); }
@@ -1000,6 +1004,14 @@ document.getElementById('logoFile').addEventListener('change', async e=>{
   loadSettingsForm(); applySettingsToDoc();
 });
 document.getElementById('btnRemoveLogo').addEventListener('click', ()=>{ logoDataUrl=''; loadSettingsForm(); applySettingsToDoc(); });
+document.getElementById('btnUploadWatermark').addEventListener('click', ()=> document.getElementById('watermarkFile').click());
+document.getElementById('watermarkFile').addEventListener('change', async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  watermarkDataUrl = await readAndResize(f,480);
+  loadSettingsForm(); applySettingsToDoc();
+  showToast('Watermark uploaded');
+});
+document.getElementById('btnRemoveWatermark').addEventListener('click', ()=>{ watermarkDataUrl=''; loadSettingsForm(); applySettingsToDoc(); showToast('Watermark removed'); });
 document.getElementById('btnUploadSig').addEventListener('click', ()=> document.getElementById('sigFile').click());
 document.getElementById('sigFile').addEventListener('change', async e=>{
   const f=e.target.files[0]; if(!f) return;
@@ -1148,6 +1160,7 @@ function buildPrintableHTML(){
   const terms = document.getElementById('fTerms').value;
   const t = computeTotals();
 
+  const hasGst = items.some(it => (parseFloat(it.gstPct)||0) > 0);
   const itemRows = items.map((it,idx)=>{
     const base = itemBaseAmount(it);
     const gstAmt = base * (it.gstPct/100);
@@ -1158,7 +1171,7 @@ function buildPrintableHTML(){
       <td style="text-align:right;">${it.qty}</td>
       <td style="text-align:right;">${money(it.rate)}</td>
       <td style="text-align:right;">${it.gstPct}%</td>
-      <td style="text-align:right;">${money(base)}</td>
+      ${hasGst ? `<td style="text-align:right;">${money(base)}</td>` : ''}
       <td style="text-align:right;">${money(base+gstAmt)}</td>
     </tr>`;
   }).join('');
@@ -1170,7 +1183,8 @@ function buildPrintableHTML(){
   const bankBlock = s.bankName
     ? `${escapeAttr(s.bankName)}<br/>A/C: ${escapeAttr(s.bankAcc||'—')}<br/>IFSC: ${escapeAttr(s.bankIfsc||'—')}${s.upi?`<br/>UPI: ${escapeAttr(s.upi)}`:''}`
     : 'Not provided';
-  const watermarkHtml = logoDataUrl ? `<div class="pr-watermark"><img src="${logoDataUrl}"/></div>` : '';
+  const watermarkImg = watermarkDataUrl || logoDataUrl;
+  const watermarkHtml = watermarkImg ? `<div class="pr-watermark"><img src="${watermarkImg}"/></div>` : '';
   const qrHtml = qrDataUrl ? `<img class="pr-qr-img" src="${qrDataUrl}"/>` : '';
 
   document.getElementById('printArea').innerHTML = `
@@ -1214,11 +1228,11 @@ function buildPrintableHTML(){
 
     <div class="pr-band">Item details</div>
     <table class="pr-items">
-      <thead><tr><th style="width:5%;">#</th><th style="width:30%;">Item</th><th style="width:9%;">Unit</th><th style="width:8%;">Qty</th><th style="width:11%;">Rate</th><th style="width:8%;">GST</th><th style="width:14%;">Taxable amt</th><th style="width:15%;">Amount</th></tr></thead>
+      <thead><tr><th style="width:5%;">#</th><th style="width:${hasGst?'30':'34'}%;">Item</th><th style="width:9%;">Unit</th><th style="width:8%;">Qty</th><th style="width:11%;">Rate</th><th style="width:8%;">GST</th>${hasGst ? '<th style="width:14%;">Taxable amt</th>' : ''}<th style="width:15%;">Amount</th></tr></thead>
       <tbody>${itemRows}</tbody>
     </table>
     <table class="pr-totalbar">
-      <tr><td class="k">Taxable amount</td><td class="v" style="width:20%;">${money(t.taxable)}</td></tr>
+      <tr><td class="k">${hasGst ? 'Taxable amount' : 'Amount'}</td><td class="v" style="width:20%;">${money(t.taxable)}</td></tr>
       <tr><td class="k">${gstLabel}</td><td class="v">${gstValue}</td></tr>
       ${t.shipping ? `<tr><td class="k">Shipping / other</td><td class="v">${money(t.shipping)}</td></tr>` : ''}
       <tr class="grand"><td class="k">${isInvoice?'Total payable amount':'Estimated total'}</td><td class="v">Rs. ${money(t.grand)}</td></tr>
@@ -1896,12 +1910,5 @@ document.getElementById('importFile').addEventListener('change', async (e)=>{
 })();
 </script>
 
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(()=>{});
-    });
-  }
-</script>
 </body>
 </html>
